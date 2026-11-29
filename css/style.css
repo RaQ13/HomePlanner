@@ -231,3 +231,6 @@ button.primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8
 .dev-msg { color: #6d28d9; }
 #btn-dev.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
 .dev-box button.small { padding: 1px 6px; font-size: 11px; }
+button.chain { display: inline-flex; align-items: center; gap: 4px; }
+button.chain svg { width: 16px; height: 16px; }
+button.chain.off { color: #b45309; border-color: #f59e0b; background: #fffbeb; }

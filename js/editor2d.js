@@ -361,7 +361,8 @@
     for (const r of lv.roofs) {
       if (roofLines(r).some(([a, b]) => G.project(p, a, b).d < tol * 0.7)) return { type: 'object', obj: r, select: r.id };
     }
-    for (const w of lv.walls) {
+    const selW = sel && sel.kind === 'wall' ? [sel.obj] : [];
+    for (const w of selW.concat(lv.walls)) {
       if (Math.hypot(p.x - w.x1, p.y - w.y1) < tol) return { type: 'vertex', x: w.x1, y: w.y1, select: w.id };
       if (Math.hypot(p.x - w.x2, p.y - w.y2) < tol) return { type: 'vertex', x: w.x2, y: w.y2, select: w.id };
     }
@@ -440,7 +441,7 @@
       const x = w[kx], y = w[ky];
       refs.push({ o: w, kx, ky });
       lv.walls.slice().forEach(o => {
-        if (o === w) return;
+        if (o === w || o.free) return;
         const end = near(o.x1, o.y1, x, y) ? ['x1', 'y1'] : near(o.x2, o.y2, x, y) ? ['x2', 'y2'] : null;
         if (!end) return;
         const g = App.wallFrame(o);
@@ -469,6 +470,9 @@
     });
   }
   const withOrigin = refs => refs.map(r => Object.assign(r, { x0: r.o[r.kx], y0: r.o[r.ky] }));
+  // Ściana odłączona (w.free) nie ciągnie sąsiadów i nie jest przez nich ciągnięta: z punktów wspólnych zostają
+  // tylko jej własne końce (gdy to ona jest przeciągana) albo wypadają (gdy przeciągany jest ktoś inny).
+  const linked = (refs, self) => self && self.free ? refs.filter(r => r.o === self) : refs.filter(r => !(r.o.free && r.o !== self));
 
   // ---------- Narzędzia ----------
   const tools = {};
@@ -486,17 +490,17 @@
       App.select(hit.select);
       const before = App.snapshot(), lv = App.level(), start = { x: E.mouse.x, y: E.mouse.y };
       if (hit.type === 'vertex') {
-        const refs = App.pointRefs(lv, hit.x, hit.y);
+        const refs = linked(App.pointRefs(lv, hit.x, hit.y), lv.walls.find(w => w.id === hit.select));
         E.drag = { type: 'vertex', before, refs, exclude: new Set(refs.map(r => r.o)) };
       } else if (hit.type === 'wall') {
-        E.drag = roomWallDrag(lv, hit.obj, before, start);
+        E.drag = hit.obj.free ? null : roomWallDrag(lv, hit.obj, before, start);
         if (!E.drag) {
-          const w = hit.obj, refs = addRefs(App.pointRefs(lv, w.x1, w.y1), App.pointRefs(lv, w.x2, w.y2));
+          const w = hit.obj, refs = linked(addRefs(App.pointRefs(lv, w.x1, w.y1), App.pointRefs(lv, w.x2, w.y2)), w);
           E.drag = { type: 'move', before, refs: withOrigin(refs), start };
         }
       } else if (hit.type === 'room') {
         const refs = [];
-        hit.obj.pts.forEach(q => addRefs(refs, App.pointRefs(lv, q.x, q.y)));
+        hit.obj.pts.forEach(q => addRefs(refs, linked(App.pointRefs(lv, q.x, q.y))));
         E.drag = { type: 'move', before, refs: withOrigin(refs), start };
       } else if (hit.type === 'opening') {
         E.drag = { type: 'opening', before, o: hit.obj };

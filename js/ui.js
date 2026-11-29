@@ -642,7 +642,9 @@
         { key: 'h', label: 'Wysokość', unit: 'cm', min: 0, max: 1000, allowEmpty: true, placeholder: String(lv.height), get: () => o.h || '', set: editSet(v => { o.h = v || 0; }) },
         { label: 'Otwory', type: 'info', get: () => String(lv.openings.filter(x => x.wallId === o.id).length) },
         ...texFields(o, 'tex', 'Tekstura ściany'),
-      ], [h('button', { title: 'Ustaw ścianę dokładnie poziomo / pionowo (albo pod 45°) – obrót wokół końca połączonego z inną ścianą', onclick: () => App.edit(() => setWallAngle(lv, o, Math.round(wallAngle(o) / 45) * 45)) }, 'Wyprostuj'), del]);
+      ], [h('button', { className: 'chain' + (o.free ? ' off' : ''), title: o.free ? 'Ściana odłączona – przesuwa się sama, sąsiednie ściany i pokoje zostają na miejscu. Kliknij, aby znów połączyć.' : 'Ściana połączona z sąsiednimi – przeciąganie ciągnie wspólne narożniki. Kliknij, aby odłączyć.',
+        html: (o.free ? CHAIN_OFF : CHAIN_ON) + (o.free ? ' Odłączona' : ' Połączona'), onclick: () => App.edit(() => { if (o.free) delete o.free; else o.free = true; }) }),
+        h('button', { title: 'Ustaw ścianę dokładnie poziomo / pionowo (albo pod 45°) – obrót wokół końca połączonego z inną ścianą', onclick: () => App.edit(() => setWallAngle(lv, o, Math.round(wallAngle(o) / 45) * 45)) }, 'Wyprostuj'), del]);
       const ops = lv.openings.filter(x => x.wallId === o.id).sort((a, b) => App.openingPos(o, a) - App.openingPos(o, b));
       fm.append(itemList('Otwory w tej ścianie', ops.map(x => Object.assign({ id: x.id }, openingText(lv, x))), 'Brak otworów.'));
       return fm;
@@ -1135,6 +1137,8 @@
 
   // Obrót ściany: kąt w rzucie (0° – w prawo, 90° – w dół). Obraca się wokół końca połączonego z innymi ścianami
   // (gdy połączone są oba albo żaden – wokół środka); ruszają się tylko końce tej ściany.
+  const CHAIN_ON = svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>');
+  const CHAIN_OFF = svg('<path d="M15.5 12.5l3.2-3.2a3.5 3.5 0 0 0-5-5L10.5 7.5"/><path d="M8.5 11.5l-3.2 3.2a3.5 3.5 0 0 0 5 5l3.2-3.2"/><path d="M4 4l3 3M20 20l-3-3M9 2v3M15 22v-3"/>');
   const wallAngle = (w) => Math.round(Math.atan2(w.y2 - w.y1, w.x2 - w.x1) * 1800 / Math.PI) / 10;
   function setWallAngle(lv, w, deg) {
     const f = App.wallFrame(w), j1 = App.pointRefs(lv, w.x1, w.y1).length > 1, j2 = App.pointRefs(lv, w.x2, w.y2).length > 1;
@@ -1144,7 +1148,7 @@
   }
   function setWallLength(lv, w, len) {
     const f = App.wallFrame(w), nx = w.x1 + f.ux * len, ny = w.y1 + f.uy * len;
-    App.pointRefs(lv, w.x2, w.y2).forEach(r => { r.o[r.kx] = Math.round(nx * 10) / 10; r.o[r.ky] = Math.round(ny * 10) / 10; });
+    (w.free ? [{ o: w, kx: 'x2', ky: 'y2' }] : App.pointRefs(lv, w.x2, w.y2).filter(r => !r.o.free || r.o === w)).forEach(r => { r.o[r.kx] = Math.round(nx * 10) / 10; r.o[r.ky] = Math.round(ny * 10) / 10; });
   }
 
   function toolForm() {
