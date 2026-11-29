@@ -656,11 +656,11 @@ window.App = window.App || {};
       return { x: l1.px + l1.dx * s, y: l1.py + l1.dy * s };
     });
   };
-  // Obrys ściany na wysokości podłogi. Ściana z samym otworem od podłogi na całej długości (np. nad biegiem schodów)
+  // Obrys ściany na wysokości podłogi. Ściana z samym otworem od podłogi na (prawie) całej długości – min. 90% – (np. nad biegiem schodów)
   // to belka / nadproże – nie zabiera podłogi pokoju. Zwykłe przejścia bez drzwi nie wliczają się do pokoju (jak drzwi).
   App.wallFloorPieces = (lv, w) => {
     const L = App.wallFrame(w).L;
-    const beam = lv.openings.some(o => o.wallId === w.id && o.kind === 'door' && o.empty && !o.depth && !o.poly && (o.sill || 0) <= 0 && o.width >= L - 1);
+    const beam = lv.openings.some(o => o.wallId === w.id && o.kind === 'door' && o.empty && !o.depth && !o.poly && (o.sill || 0) <= 0 && o.width >= L * 0.9);
     return beam ? [] : [App.wallPolygon(lv, w)];
   };
   // Powierzchnia netto: obrys pokoju minus rzeczywiste obrysy ścian (także kilku różnych ścian na jednej krawędzi,
