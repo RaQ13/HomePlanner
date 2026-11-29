@@ -656,6 +656,13 @@ window.App = window.App || {};
       return { x: l1.px + l1.dx * s, y: l1.py + l1.dy * s };
     });
   };
+  // Obrys ściany na wysokości podłogi. Ściana z samym otworem od podłogi na całej długości (np. nad biegiem schodów)
+  // to belka / nadproże – nie zabiera podłogi pokoju. Zwykłe przejścia bez drzwi nie wliczają się do pokoju (jak drzwi).
+  App.wallFloorPieces = (lv, w) => {
+    const L = App.wallFrame(w).L;
+    const beam = lv.openings.some(o => o.wallId === w.id && o.kind === 'door' && o.empty && !o.depth && !o.poly && (o.sill || 0) <= 0 && o.width >= L - 1);
+    return beam ? [] : [App.wallPolygon(lv, w)];
+  };
   // Powierzchnia netto: obrys pokoju minus rzeczywiste obrysy ścian (także kilku różnych ścian na jednej krawędzi,
   // skośnych i wchodzących w pokój) oraz – w przejściach bez ściany na krawędzi – pas do lica sąsiedniej ściany
   // na tej krawędzi (lico ściany przechodzi przez przejście).
@@ -665,7 +672,7 @@ window.App = window.App || {};
     const sign = G.area(pts) > 0 ? 1 : -1;
     const xs = pts.map(q => q.x), ys = pts.map(q => q.y), bx0 = Math.min(...xs) - 100, bx1 = Math.max(...xs) + 100, by0 = Math.min(...ys) - 100, by1 = Math.max(...ys) + 100;
     const walls = lv.walls.filter(w => !w.hidden && Math.max(w.x1, w.x2) > bx0 && Math.min(w.x1, w.x2) < bx1 && Math.max(w.y1, w.y2) > by0 && Math.min(w.y1, w.y2) < by1);
-    const holes = walls.map(w => App.wallPolygon(lv, w));
+    const holes = walls.flatMap(w => App.wallFloorPieces(lv, w));
     pts.forEach((a, k) => {
       const b = pts[(k + 1) % n], L = G.dist(a, b);
       if (L < 1) return;

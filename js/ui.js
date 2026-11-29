@@ -637,11 +637,12 @@
       const f = App.wallFrame(o);
       const fm = form('Ściana', [
         { key: 'len', label: 'Długość', unit: 'cm', min: 1, get: () => Math.round(f.L * 10) / 10, set: editSet(v => setWallLength(lv, o, v)) },
+        { key: 'ang', label: 'Kąt (0° – poziomo)', unit: '°', min: -360, max: 360, step: 0.1, get: () => wallAngle(o), set: editSet(v => setWallAngle(lv, o, v)) },
         { key: 't', label: 'Grubość', unit: 'cm', min: 5, max: 100, get: () => o.t, set: editSet(v => { o.t = v; }) },
         { key: 'h', label: 'Wysokość', unit: 'cm', min: 0, max: 1000, allowEmpty: true, placeholder: String(lv.height), get: () => o.h || '', set: editSet(v => { o.h = v || 0; }) },
         { label: 'Otwory', type: 'info', get: () => String(lv.openings.filter(x => x.wallId === o.id).length) },
         ...texFields(o, 'tex', 'Tekstura ściany'),
-      ], [del]);
+      ], [h('button', { title: 'Ustaw ścianę dokładnie poziomo / pionowo (albo pod 45°) – obrót wokół końca połączonego z inną ścianą', onclick: () => App.edit(() => setWallAngle(lv, o, Math.round(wallAngle(o) / 45) * 45)) }, 'Wyprostuj'), del]);
       const ops = lv.openings.filter(x => x.wallId === o.id).sort((a, b) => App.openingPos(o, a) - App.openingPos(o, b));
       fm.append(itemList('Otwory w tej ścianie', ops.map(x => Object.assign({ id: x.id }, openingText(lv, x))), 'Brak otworów.'));
       return fm;
@@ -708,6 +709,7 @@
       }
       if (!o.empty) spec.push(...texFields(o, 'tex', o.kind === 'window' ? 'Tekstura ramy' : 'Tekstura'));
       del.unshift(h('button', { className: 'primary', title: 'Panel z polami zmieniającymi otwór na żywo i wymiarami na rzucie i w 3D', onclick: () => { App.cutEdit = o.id; App.emit('select'); } }, 'Edycja z podglądem'));
+      if (w) del.push(h('button', { title: 'Zaznacz ścianę, w której jest ten otwór (np. żeby ją przesunąć lub obrócić, gdy otwór zakrywa ją całą). Na rzucie: drugie kliknięcie w zaznaczony otwór na całą ścianę.', onclick: () => App.select(w.id) }, 'Zaznacz ścianę'));
       return form(o.kind === 'window' ? 'Okno' : o.empty ? (o.depth ? 'Wnęka w ścianie' : 'Otwór w ścianie') : o.gate ? 'Brama' : 'Drzwi', spec, [del]);
     }
     if (sel.kind === 'roof') {
@@ -1131,6 +1133,15 @@
     return c;
   }
 
+  // Obrót ściany: kąt w rzucie (0° – w prawo, 90° – w dół). Obraca się wokół końca połączonego z innymi ścianami
+  // (gdy połączone są oba albo żaden – wokół środka); ruszają się tylko końce tej ściany.
+  const wallAngle = (w) => Math.round(Math.atan2(w.y2 - w.y1, w.x2 - w.x1) * 1800 / Math.PI) / 10;
+  function setWallAngle(lv, w, deg) {
+    const f = App.wallFrame(w), j1 = App.pointRefs(lv, w.x1, w.y1).length > 1, j2 = App.pointRefs(lv, w.x2, w.y2).length > 1;
+    const k = j1 && !j2 ? 0 : j2 && !j1 ? 1 : 0.5, c = { x: w.x1 + (w.x2 - w.x1) * k, y: w.y1 + (w.y2 - w.y1) * k };
+    const a = deg * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), r = (v) => Math.round(v * 10) / 10;
+    Object.assign(w, { x1: r(c.x - ux * f.L * k), y1: r(c.y - uy * f.L * k), x2: r(c.x + ux * f.L * (1 - k)), y2: r(c.y + uy * f.L * (1 - k)) });
+  }
   function setWallLength(lv, w, len) {
     const f = App.wallFrame(w), nx = w.x1 + f.ux * len, ny = w.y1 + f.uy * len;
     App.pointRefs(lv, w.x2, w.y2).forEach(r => { r.o[r.kx] = Math.round(nx * 10) / 10; r.o[r.ky] = Math.round(ny * 10) / 10; });

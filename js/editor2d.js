@@ -477,6 +477,12 @@
     down(e) {
       const hit = hitTest(E.mouse);
       if (!hit) { App.select(null); E.drag = startPan(e); return; }
+      // Otwór na całą długość ściany zasłania ją na rzucie: drugie kliknięcie w zaznaczony taki otwór łapie ścianę
+      // (i dalej, póki ściana jest zaznaczona, kliknięcia łapią ścianę – można ją przeciągać).
+      if (hit.type === 'opening' && (App.selection === hit.obj.id || App.selection === hit.obj.wallId)) {
+        const w = App.level().walls.find(x => x.id === hit.obj.wallId);
+        if (w && hit.obj.width >= App.wallFrame(w).L - 1) Object.assign(hit, { type: 'wall', obj: w, select: w.id });
+      }
       App.select(hit.select);
       const before = App.snapshot(), lv = App.level(), start = { x: E.mouse.x, y: E.mouse.y };
       if (hit.type === 'vertex') {

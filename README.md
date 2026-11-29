@@ -90,6 +90,8 @@ Przeciągnij ludzika z prawego dolnego rogu widoku 3D do pokoju albo na działk�
 - Ctrl+Z: cofnij. Ctrl+Y albo Ctrl+Shift+Z: ponów.
 - Ctrl+C / Ctrl+V: kopiuj i wklej pod kursorem. Ctrl+D: duplikuj.
 - Delete: usuń zaznaczony element.
+- **Ściana – kąt i prostowanie**: we właściwościach ściany pole „Kąt” (obrót wokół końca połączonego z inną ścianą, gdy połączone są oba albo żaden – wokół środka) i przycisk „Wyprostuj” (dokładnie poziomo / pionowo / pod 45°). Ścianę zasłoniętą otworem na całej długości zaznacza drugie kliknięcie w ten otwór na rzucie albo przycisk „Zaznacz ścianę” we właściwościach otworu; potem da się ją przeciągać.
+- **Ściana-belka**: ściana z samym otworem od podłogi na całej długości (np. nad biegiem schodów) nie zmniejsza powierzchni pokoju; zwykłe przejścia bez drzwi nadal się do pokoju nie wliczają.
 - **Ctrl przy przeciąganiu** (ściany, narożniki, pokoje, meble, otwory): ruch 10× wolniejszy, krok 1 mm, bez przyciągania do siatki i punktów; na pasku stanu widać przesunięcie w cm. Po puszczeniu Ctrl przeciąganie toczy się dalej normalnie, bez skoku.
 - **Dev** (górne menu) – tryb dewelopera: we Właściwościach ID, rodzaj i kondygnacja zaznaczonego elementu, jego surowe dane w JSON (edycja + „Zastosuj”, kopiowanie) i wartości liczone przez model (np. długość i połączenia ściany, wymiary otworu, pola pokoju, rozkład schodów); na pasku stanu element pod kursorem na rzucie i w 3D.
 - **Dach z załamaniem połaci** (zaznaczony): linię załamania i kalenicę przeciąga się za kółka na rzucie – załamanie zmienia szerokość dolnej części połaci, kalenica – spadek dolnej części (okapy zostają na jednej wysokości); wartości na pasku stanu, Ctrl – precyzyjnie.
